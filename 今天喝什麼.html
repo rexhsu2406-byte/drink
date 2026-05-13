@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>今天喝什麼？｜飲料決策專家</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #FFF8F0;
+    --card: #FFFFFF;
+    --text: #1a1208;
+    --muted: #7a6a55;
+    --hint: #b09e88;
+    --border: rgba(0,0,0,0.08);
+    --radius: 18px;
+    --radius-sm: 10px;
+    --shadow: 0 4px 24px rgba(180,120,40,0.10);
+
+    --amber: #F5A623;
+    --teal: #1DB87A;
+    --coral: #F25C3B;
+    --pink: #E8549A;
+    --blue: #3B8AE8;
+    --purple: #7C5CE8;
+  }
+
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Background blobs ── */
+  .bg-blobs {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  }
+  .blob {
+    position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.18;
+    animation: drift 12s ease-in-out infinite alternate;
+  }
+  .blob-1 { width: 420px; height: 420px; background: #F5A623; top: -80px; right: -60px; animation-delay: 0s; }
+  .blob-2 { width: 300px; height: 300px; background: #E8549A; bottom: 10%; left: -80px; animation-delay: -4s; }
+  .blob-3 { width: 260px; height: 260px; background: #1DB87A; bottom: -60px; right: 20%; animation-delay: -8s; }
+  @keyframes drift {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(30px, -20px) scale(1.08); }
+  }
+
+  /* ── Layout ── */
+  .page {
+    position: relative; z-index: 1;
+    max-width: 560px; margin: 0 auto;
+    padding: 3rem 1.25rem 5rem;
+    display: flex; flex-direction: column; align-items: center; gap: 2rem;
+  }
+
+  /* ── Header ── */
+  header { text-align: center; }
+  .logo-row {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    margin-bottom: 14px;
+  }
+  .logo-icon {
+    width: 52px; height: 52px; border-radius: 16px;
+    background: linear-gradient(135deg, #F5A623, #F25C3B);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    box-shadow: 0 8px 20px rgba(245,100,60,0.3);
+    animation: pop 0.6s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  @keyframes pop { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  h1 {
+    font-family: 'Syne', 'Noto Sans TC', sans-serif;
+    font-size: clamp(2rem, 8vw, 2.8rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #F25C3B 0%, #F5A623 50%, #E8549A 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: slideUp 0.5s ease both 0.15s;
+  }
+  .subtitle {
+    margin-top: 10px;
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.6;
+    animation: slideUp 0.5s ease both 0.3s;
+  }
+  @keyframes slideUp { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  /* ── Card ── */
+  .card {
+    width: 100%;
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    padding: 2rem 1.75rem;
+    animation: fadeIn 0.4s ease both;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── Progress ── */
+  .progress-bar {
+    display: flex; gap: 5px; margin-bottom: 1.5rem;
+  }
+  .prog-seg {
+    height: 4px; flex: 1; border-radius: 2px;
+    background: #F0E8DC;
+    transition: background 0.3s;
+  }
+  .prog-seg.done { background: var(--teal); }
+  .prog-seg.active { background: var(--amber); }
+
+  /* ── Breadcrumb ── */
+  .breadcrumb {
+    display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+    margin-bottom: 1rem; min-height: 22px;
+  }
+  .bc-chip {
+    font-size: 11px; padding: 3px 9px;
+    background: #FFF0DD; color: #a06020;
+    border-radius: 99px;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .bc-sep { font-size: 11px; color: var(--hint); }
+
+  /* ── Question ── */
+  .q-step { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--amber); margin-bottom: 6px; }
+  .q-text { font-size: 18px; font-weight: 700; line-height: 1.5; color: var(--text); margin-bottom: 1.5rem; }
+
+  /* ── Options ── */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .opt-btn {
+    background: #FAFAF8;
+    border: 1.5px solid #EDE8E0;
+    border-radius: 14px;
+    padding: 14px 16px;
+    text-align: left; cursor: pointer;
+    display: flex; align-items: center; gap: 14px;
+    transition: all 0.15s;
+    color: var(--text);
+    width: 100%;
+  }
+  .opt-btn:hover {
+    border-color: var(--amber);
+    background: #FFFBF5;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(245,166,35,0.15);
+  }
+  .opt-btn:active { transform: scale(0.98); }
+  .opt-icon {
+    width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+    background: linear-gradient(135deg, #FFF0D0, #FFE0A0);
+  }
+  .opt-label { font-size: 15px; font-weight: 500; }
+  .opt-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* ── Result ── */
+  .result-header { margin-bottom: 1.25rem; }
+  .result-badge {
+    display: inline-block; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.06em; padding: 4px 12px;
+    border-radius: 99px; margin-bottom: 10px;
+  }
+  .badge-boost { background: #FFF0CC; color: #9A6600; }
+  .badge-water { background: #D6EEFF; color: #0A4A80; }
+  .badge-treat { background: #FFE0EF; color: #8B1A4A; }
+  .badge-diet  { background: #D8F5E8; color: #0A5A30; }
+  .badge-warn  { background: #FFE8E0; color: #8B2A10; }
+
+  .result-name { font-size: 22px; font-weight: 900; line-height: 1.3; }
+
+  .warn-box {
+    background: #FFF3F0; border-left: 3px solid #F25C3B;
+    border-radius: 0 10px 10px 0;
+    padding: 10px 14px; font-size: 13px; color: #8B2A10;
+    margin: 14px 0; display: flex; gap: 8px; align-items: flex-start;
+    line-height: 1.6;
+  }
+
+  .drinks-label { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 8px; }
+  .drink-tags { display: flex; flex-wrap: wrap; gap: 7px; }
+  .drink-tag {
+    padding: 7px 14px; border-radius: 99px; font-size: 13px; font-weight: 500;
+    cursor: default; transition: transform 0.1s;
+  }
+  .drink-tag:hover { transform: scale(1.04); }
+  .dt-0 { background: #FFF0CC; color: #9A5500; }
+  .dt-1 { background: #D8F5E8; color: #0A5A30; }
+  .dt-2 { background: #D6EEFF; color: #0A4A80; }
+  .dt-3 { background: #FFE0EF; color: #8B1A4A; }
+  .dt-4 { background: #EDE0FF; color: #4A1A9A; }
+
+  .tip-box {
+    margin-top: 14px; padding: 12px 16px;
+    background: linear-gradient(135deg, #FFF8EE, #FFF3E0);
+    border-radius: 12px; font-size: 13px; color: var(--muted); line-height: 1.7;
+  }
+  .tip-box strong { color: var(--text); }
+
+  /* ── Buttons ── */
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1.5rem; }
+  .btn-ghost {
+    display: flex; align-items: center; gap: 6px;
+    padding: 9px 16px; border-radius: 99px;
+    border: 1.5px solid #EDE8E0; background: transparent;
+    font-size: 13px; font-weight: 500; color: var(--muted);
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-ghost:hover { border-color: var(--amber); color: var(--amber); background: #FFFBF5; }
+
+  /* ── Floating icons ── */
+  .float-icons {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+  }
+  .fi { position: absolute; font-size: 24px; opacity: 0.06; animation: floatUp linear infinite; }
+  @keyframes floatUp {
+    0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+    10%  { opacity: 0.06; }
+    90%  { opacity: 0.06; }
+    100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+  }
+
+  /* ── Footer ── */
+  footer { font-size: 12px; color: var(--hint); text-align: center; line-height: 1.8; }
+  footer a { color: var(--amber); text-decoration: none; }
+
+  @media (max-width: 480px) {
+    .page { padding: 2rem 1rem 4rem; }
+    .card { padding: 1.5rem 1.25rem; }
+    h1 { font-size: 2rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-blobs">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+
+<div class="float-icons" id="floatIcons"></div>
+
+<div class="page">
+  <header>
+    <div class="logo-row">
+      <div class="logo-icon">🧋</div>
+    </div>
+    <h1>今天喝什麼？</h1>
+    <p class="subtitle">三十秒，找到今天最適合你的飲料。<br>不再每次都說「隨便」。</p>
+  </header>
+
+  <div class="card" id="card"></div>
+
+  <footer>
+    Made with ☕ &amp; 🧋 &nbsp;·&nbsp; 用 AI 幫你選飲料
+  </footer>
+</div>
+
+<script>
+const ICONS = ['🧋','🍵','☕','🍹','🧃','🥤','🍶','🫖','🧊','🍋'];
+const TREE = {
+  q: '你今天喝飲料的主要目的？',
+  label: '目的',
+  opts: [
+    {
+      label: '提神／需要咖啡因', icon: '⚡', desc: '想保持清醒、專注',
+      next: {
+        q: '你對咖啡因敏感嗎？', label: '敏感度',
+        opts: [
+          {
+            label: '敏感（心悸、焦慮）', icon: '💓', desc: '攝取後容易不舒服',
+            next: {
+              q: '現在幾點了？', label: '時間',
+              opts: [
+                { label: '下午 3 點後', icon: '🌆', desc: '傍晚或晚間',
+                  result: { name: '低咖啡因 × 下午安全版', badge: 'warn', badgeText: '⚠️ 注意時間',
+                    warn: '即使低咖啡因，下午 3 點後仍可能影響睡眠品質，建議選無咖啡因選項。',
+                    drinks: ['南非國寶茶（無咖啡因）','洛神花茶','麥茶','洋甘菊茶','無糖豆漿'],
+                    tip: '這些完全不含咖啡因，靠香氣與低糖提振精神，晚上安心入睡。' }},
+                { label: '上午或中午前', icon: '🌤️', desc: '早晨或午休前',
+                  result: { name: '低咖啡因溫和提神', badge: 'boost', badgeText: '✨ 溫和提神',
+                    drinks: ['輕焙綠茶','玄米茶','白茶','輕焙烏龍','抹茶拿鐵（少量）'],
+                    tip: '綠茶含 L-茶氨酸，帶來平穩專注感而非強烈刺激，不會讓你手抖。' }}
+              ]
+            }
+          },
+          {
+            label: '不敏感（喝了沒感覺）', icon: '🏋️', desc: '咖啡因對我影響不大',
+            next: {
+              q: '現在幾點了？', label: '時間',
+              opts: [
+                { label: '下午 3 點後', icon: '🌆', desc: '傍晚或晚間',
+                  result: { name: '高咖啡因 × 注意睡眠', badge: 'warn', badgeText: '⚠️ 留意睡眠',
+                    warn: '即使不敏感，咖啡因代謝需 5–7 小時，今晚喝可能到凌晨才清除完畢。',
+                    drinks: ['烏龍茶','紅茶（普通量）','熱麥茶（備選）'],
+                    tip: '若今晚需要熬夜→選紅茶；若想好眠→換麥茶或無咖啡因選項。' }},
+                { label: '上午或中午前', icon: '🌤️', desc: '早晨或午休前',
+                  result: { name: '高咖啡因早安衝刺', badge: 'boost', badgeText: '🚀 強力提神',
+                    drinks: ['黑糖珍珠鮮奶茶','阿薩姆紅茶','鮮奶茶','伯爵茶拿鐵','焦糖奶茶'],
+                    tip: '早上是最佳咖啡因時間。紅茶咖啡因約咖啡一半，提神效果持久穩定不崩潰。' }}
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      label: '解渴／補水', icon: '💧', desc: '感覺乾燥，需要水分',
+      result: { name: '解渴補水首選', badge: 'water', badgeText: '💦 清爽補水',
+        drinks: ['無糖綠茶','白開水＋檸檬片','椰子水','無糖冬瓜茶','薄荷氣泡水','麥茶'],
+        tip: '高糖飲料喝完反而更渴！糖分讓細胞失水。真正解渴要選低糖或無糖。' }
+    },
+    {
+      label: '犒賞自己 🎉', icon: '⭐', desc: '想來點特別的小確幸',
+      next: {
+        q: '甜度偏好？', label: '甜度',
+        opts: [
+          { label: '越甜越好！糖是我朋友', icon: '🍯', desc: '甜蜜派',
+            result: { name: '甜蜜犒賞全開', badge: 'treat', badgeText: '🍬 享樂模式',
+              drinks: ['黑糖珍珠鮮奶茶（全糖）','焦糖奶茶','芋泥奶茶','椰果四季春','冬瓜檸檬全糖'],
+              tip: '偶爾享受完全沒問題！喝完記得多補水，避免糖分帶來的下午疲倦感。' }},
+          { label: '微甜剛好，有層次', icon: '🎭', desc: '質感派',
+            result: { name: '質感微甜精選', badge: 'treat', badgeText: '✨ 精緻享受',
+              drinks: ['茉莉花茶半糖','桂花烏龍少糖','玫瑰鮮奶茶少糖','季節限定茶飲','冷萃茶'],
+              tip: '少糖讓茶葉香氣更突出，餘韻更悠長。真正的品味是感受原料本身的層次。' }},
+          { label: '不甜，但要有風味', icon: '🌿', desc: '無糖派',
+            result: { name: '無糖精品風味', badge: 'treat', badgeText: '🍃 無糖享受',
+              drinks: ['無糖冷萃茶','炭培烏龍無糖','大吉嶺熱茶','無糖抹茶拿鐵','原味氣泡水'],
+              tip: '無糖≠無趣！選風味複雜的茶種，本身就是最好的犒賞。茶的世界比糖豐富多了。' }}
+        ]
+      }
+    },
+    {
+      label: '減重中但想喝', icon: '💪', desc: '在控制飲食但今天想犒勞自己',
+      next: {
+        q: '平常你最喜歡哪種飲料？', label: '偏好',
+        opts: [
+          { label: '奶茶類（珍珠、奶蓋）', icon: '🧋', desc: '偏愛滑順奶香',
+            result: { name: '減重族奶茶攻略', badge: 'diet', badgeText: '📊 熱量陷阱',
+              warn: '一杯全糖珍珠鮮奶茶約 500–700 大卡，相當於一頓正餐。光是珍珠就 200 大卡。',
+              drinks: ['無糖鮮奶茶（去珍珠）','無糖茶拿鐵（低脂奶）','無糖燕麥奶茶','冷泡茶加少許奶'],
+              tip: '「全糖加珍珠」→「無糖去珍珠」可少攝取超過 400 大卡，奶茶感照樣有！' }},
+          { label: '果茶類（水果茶）', icon: '🍋', desc: '偏愛清爽水果風味',
+            result: { name: '減重族果茶策略', badge: 'diet', badgeText: '🍓 聰明選擇',
+              warn: '市售水果茶常添加大量糖漿補味，「無糖」果茶仍含天然果糖，份量也要注意。',
+              drinks: ['無糖檸檬綠茶','無糖洛神花茶','百香果茶（去糖漿只留果肉）','自製水果氣泡水'],
+              tip: '點餐時說「無糖、去果糖漿，只留原味水果」——可以大幅降低熱量！' }},
+          { label: '清爽茶類（綠茶、烏龍）', icon: '🍵', desc: '喜歡喝茶的清雅感',
+            result: { name: '減重最佳拍檔：無糖茶', badge: 'diet', badgeText: '🏆 熱量趨零',
+              drinks: ['無糖綠茶','無糖烏龍茶','無糖冬瓜茶','無糖四季春','無糖冷泡茶'],
+              tip: '無糖茶熱量趨近於零，兒茶素、茶多酚還對代謝有益。減重期最強夥伴，盡情喝！' }}
+        ]
+      }
+    }
+  ]
+};
+
+let history = [], current = TREE;
+
+function buildFloats() {
+  const c = document.getElementById('floatIcons');
+  for (let i = 0; i < 14; i++) {
+    const el = document.createElement('div');
+    el.className = 'fi';
+    el.textContent = ICONS[i % ICONS.length];
+    el.style.left = (Math.random() * 100) + '%';
+    el.style.top = (80 + Math.random() * 20) + 'vh';
+    el.style.fontSize = (18 + Math.random() * 20) + 'px';
+    el.style.animationDuration = (18 + Math.random() * 20) + 's';
+    el.style.animationDelay = (Math.random() * -30) + 's';
+    c.appendChild(el);
+  }
+}
+
+const TAG_COLORS = ['dt-0','dt-1','dt-2','dt-3','dt-4'];
+
+function render() {
+  const card = document.getElementById('card');
+  card.style.animation = 'none';
+  requestAnimationFrame(() => { card.style.animation = ''; });
+
+  if (current.result) {
+    renderResult(card, current.result);
+  } else {
+    renderQuestion(card, current);
+  }
+}
+
+function renderQuestion(card, node) {
+  const maxSteps = 3, done = history.length;
+  const prog = Array.from({length: maxSteps}, (_, i) =>
+    `<div class="prog-seg ${i < done ? 'done' : i === done ? 'active' : ''}"></div>`
+  ).join('');
+
+  const bc = history.map((h, i) =>
+    (i ? '<span class="bc-sep">›</span>' : '') +
+    `<span class="bc-chip">${h.label}</span>`
+  ).join('');
+
+  const opts = node.opts.map((o, i) => `
+    <button class="opt-btn" onclick="choose(${i})">
+      <div class="opt-icon">${o.icon}</div>
+      <div>
+        <div class="opt-label">${o.label}</div>
+        ${o.desc ? `<div class="opt-desc">${o.desc}</div>` : ''}
+      </div>
+    </button>
+  `).join('');
+
+  card.innerHTML = `
+    <div class="progress-bar">${prog}</div>
+    <div class="breadcrumb">${bc}</div>
+    <div class="q-step">問題 ${done + 1}</div>
+    <div class="q-text">${node.q}</div>
+    <div class="options">${opts}</div>
+    ${history.length ? `<div class="btn-row"><button class="btn-ghost" onclick="goBack()">← 上一步</button></div>` : ''}
+  `;
+}
+
+function renderResult(card, r) {
+  const pills = r.drinks.map((d, i) =>
+    `<span class="drink-tag ${TAG_COLORS[i % 5]}">${d}</span>`
+  ).join('');
+
+  const warn = r.warn ? `
+    <div class="warn-box">⚠️ <span>${r.warn}</span></div>
+  ` : '';
+
+  const bc = history.map((h, i) =>
+    (i ? '<span class="bc-sep">›</span>' : '') +
+    `<span class="bc-chip">${h.label}</span>`
+  ).join('');
+
+  card.innerHTML = `
+    <div class="breadcrumb">${bc}</div>
+    <div class="result-header">
+      <span class="result-badge badge-${r.badge}">${r.badgeText}</span>
+      <div class="result-name">${r.name}</div>
+    </div>
+    ${warn}
+    <div class="drinks-label">推薦飲品</div>
+    <div class="drink-tags">${pills}</div>
+    <div class="tip-box">💡 ${r.tip}</div>
+    <div class="btn-row">
+      <button class="btn-ghost" onclick="goBack()">← 上一步</button>
+      <button class="btn-ghost" onclick="restart()">↺ 重新開始</button>
+    </div>
+  `;
+}
+
+function choose(i) {
+  const opt = current.opts[i];
+  history.push({ node: current, label: opt.label });
+  current = opt.next || { result: opt.result };
+  render();
+}
+
+function goBack() {
+  if (!history.length) return;
+  current = history.pop().node;
+  render();
+}
+
+function restart() {
+  history = []; current = TREE;
+  render();
+}
+
+buildFloats();
+render();
+</script>
+</body>
+</html>
